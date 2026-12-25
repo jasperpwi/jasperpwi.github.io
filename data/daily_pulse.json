@@ -1,6 +1,5 @@
 {
   "date": "2026-12-25",
-  "headline": "Agent Factory Connected to Portfolio",
-  "summary": "Spec-driven org chart export and GitHub PR tools are now live. Future pulse updates will be drafted by generated agents and delivered via pull request for review.",
-  "source_agent": "agent_builder"
+  "source_agent": "portfolio_manager",
+  "update_summary": "Augustus's Portfolio Manager team (Sarah, Joe, and Edward) just shipped its first agent-authored PR."
 }
