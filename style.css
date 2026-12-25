@@ -393,7 +393,7 @@ footer {
   font-weight: bold;
 }
 
-.org-tiers {
+.org-layout {
   position: relative;
   z-index: 2;
   display: flex;
@@ -401,11 +401,92 @@ footer {
   gap: 44px;
 }
 
-.org-tier {
+.org-top-tier {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
   gap: 20px;
+}
+
+.org-top-tier .org-node {
+  width: 310px;
+  max-width: 100%;
+}
+
+.org-teams-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+
+.org-team-pod {
+  background: #ececec;
+  border: 1px solid #d8d8d8;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.org-team-pod .org-node {
+  width: 100%;
+}
+
+.org-team-specialists {
+  display: flex;
+  flex-direction: column;
+}
+
+.org-team-specialists.pattern-agent-tool {
+  gap: 12px;
+  margin-left: 14px;
+  padding-left: 16px;
+  border-left: 2px solid #c2c2c2;
+}
+
+.org-branch-item {
+  position: relative;
+}
+
+.org-branch-item::before {
+  content: "";
+  position: absolute;
+  left: -16px;
+  top: 24px;
+  width: 16px;
+  height: 2px;
+  background: #c2c2c2;
+}
+
+.org-flow-connector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0 2px;
+  line-height: 1;
+}
+
+.org-flow-line {
+  width: 2px;
+  height: 12px;
+  background: #bdbdbd;
+}
+
+.org-flow-label {
+  font-size: 0.7rem;
+  color: #555;
+  background: #e4e4e4;
+  border: 1px solid #d4d4d4;
+  border-radius: 999px;
+  padding: 2px 9px;
+  margin: 3px 0;
+}
+
+.org-flow-arrow {
+  font-size: 0.72rem;
+  color: #888;
+  margin-top: -2px;
 }
 
 .org-node {
@@ -414,7 +495,7 @@ footer {
   border-top: 3px solid #777;
   border-radius: 10px;
   padding: 14px 16px;
-  width: 260px;
+  width: 280px;
   max-width: 100%;
   box-sizing: border-box;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
@@ -452,6 +533,21 @@ footer {
   align-items: center;
   gap: 8px;
   margin-bottom: 6px;
+}
+
+.org-node-header-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.step-badge {
+  font-size: 0.68rem;
+  font-weight: bold;
+  color: #fff;
+  background: #2f6f6d;
+  padding: 2px 7px;
+  border-radius: 5px;
 }
 
 .role-badge {
@@ -535,16 +631,20 @@ footer {
   color: #666;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .org-chart-container {
     padding: 18px 12px 14px;
   }
 
-  .org-tiers {
+  .org-layout {
     gap: 32px;
   }
 
-  .org-node {
+  .org-teams-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .org-top-tier .org-node {
     width: 100%;
   }
 }
