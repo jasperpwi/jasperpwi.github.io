@@ -1,5 +1,6 @@
 {
   "date": "2026-12-25",
-  "source_agent": "portfolio_manager",
-  "update_summary": "Augustus's Portfolio Manager team (Sarah, Joe, and Edward) just shipped its first agent-authored PR."
+  "headline": "Augustus's Portfolio Manager Team Ships End-to-End Schema-Validated Updates",
+  "summary": "Augustus's Portfolio Manager team (Sarah, Joe, and Edward) successfully deployed end-to-end schema-validated org chart and daily pulse updates, fully automated via pull requests.",
+  "source_agent": "Sarah"
 }
