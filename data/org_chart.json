@@ -1,118 +1,153 @@
 {
+  "generated_at": "2026-12-25T09:14:41+00:00",
   "source": "agent-factory",
-  "generated_at": "2026-12-25T00:00:00Z",
-  "summary_counts": {
+  "summary": {
     "total_nodes": 9,
     "coordinators": 2,
     "specialists": 5
   },
-  "manager": {
-    "id": "human_manager",
-    "name": "Jasper Pwi",
-    "role": "manager",
-    "status": "active",
-    "model": "human-in-the-loop"
-  },
-  "builder": {
-    "id": "agent_builder",
-    "name": "Millie · Agent Builder",
-    "role": "builder",
-    "status": "active",
-    "model": "gemini-3.5-flash-lite",
-    "tools": [
-      "build_agent_from_spec"
-    ]
-  },
-  "coordinators": [
+  "nodes": [
     {
-      "id": "portfolio_manager",
-      "name": "Augustus · Portfolio Manager",
-      "role": "coordinator",
-      "pattern": "sequential",
+      "id": "human_manager",
+      "label": "Jasper Pwi",
+      "role": "manager",
+      "status": "active",
+      "model": "human-in-the-loop",
+      "description": "Sets strategy, approves agent blueprints, and reviews pull requests.",
+      "tools": []
+    },
+    {
+      "id": "agent_builder",
+      "label": "Millie · Agent Builder",
+      "role": "builder",
       "status": "active",
       "model": "gemini-3.5-flash-lite",
-      "sub_agents": [
-        {
-          "id": "portfolio_manager.sarah",
-          "name": "Sarah · Content Strategist",
-          "output_key": "content_brief",
-          "tools": []
-        },
-        {
-          "id": "portfolio_manager.joe",
-          "name": "Joe · Site Updater",
-          "output_key": "site_changes",
-          "tools": [
-            "read_site_file",
-            "write_site_file"
-          ]
-        },
-        {
-          "id": "portfolio_manager.edward",
-          "name": "Edward · Git Publisher",
-          "output_key": "publish_plan",
-          "tools": [
-            "create_pr_from_changes"
-          ]
-        }
+      "description": "Spec-first meta-agent that designs, validates, and scaffolds runnable google-adk agents.",
+      "tools": [
+        "build_agent_from_spec"
       ]
     },
     {
-      "id": "project_briefing_coordinator",
-      "name": "Hank · Project Briefing Coordinator",
+      "id": "portfolio_manager",
+      "label": "Augustus · Portfolio Manager",
       "role": "coordinator",
-      "pattern": "agent_tool",
       "status": "active",
       "model": "gemini-3.5-flash-lite",
-      "sub_agents": [
-        {
-          "id": "project_briefing_coordinator.risk_extractor",
-          "name": "Vena · Risk Extractor",
-          "tools": []
-        },
-        {
-          "id": "project_briefing_coordinator.exec_writer",
-          "name": "Sue · Exec Writer",
-          "tools": []
-        }
-      ]
+      "pattern": "sequential",
+      "description": "End-to-end website update pipeline for my github.io portfolio site. Drafts content or JSON data updates, prepares scoped file changes, and produces a feature-branch Pull Request plan without pushing directly to main.",
+      "tools": []
+    },
+    {
+      "id": "portfolio_manager.sarah",
+      "label": "Sarah · Content Strategist",
+      "role": "specialist",
+      "status": "active",
+      "model": "gemini-3.5-flash-lite",
+      "parent": "portfolio_manager",
+      "description": "Translates a portfolio update request into structured copy, project summaries, or JSON data entries.",
+      "tools": [],
+      "output_key": "content_brief"
+    },
+    {
+      "id": "portfolio_manager.joe",
+      "label": "Joe · Site Updater",
+      "role": "specialist",
+      "status": "active",
+      "model": "gemini-3.5-flash-lite",
+      "parent": "portfolio_manager",
+      "description": "Converts the content brief into exact, layout-safe file edits for the local github.io repository.",
+      "tools": [
+        "sync_site_repo",
+        "read_site_file",
+        "export_org_chart_to_site",
+        "write_site_file"
+      ],
+      "output_key": "site_changes"
+    },
+    {
+      "id": "portfolio_manager.edward",
+      "label": "Edward · Git Publisher",
+      "role": "specialist",
+      "status": "active",
+      "model": "gemini-3.5-flash-lite",
+      "parent": "portfolio_manager",
+      "description": "Packages the site changes into a safe feature-branch Git and Pull Request plan.",
+      "tools": [
+        "create_pr_from_changes"
+      ],
+      "output_key": "publish_plan"
+    },
+    {
+      "id": "project_briefing_coordinator",
+      "label": "Hank · Project Briefing Coordinator",
+      "role": "coordinator",
+      "status": "active",
+      "model": "gemini-3.5-flash-lite",
+      "pattern": "agent_tool",
+      "description": "Turns rough project notes into an executive update.",
+      "tools": []
+    },
+    {
+      "id": "project_briefing_coordinator.risk_extractor",
+      "label": "Vena · Risk Extractor",
+      "role": "specialist",
+      "status": "active",
+      "model": "gemini-3.5-flash-lite",
+      "parent": "project_briefing_coordinator",
+      "description": "Identifies key blockers, dependencies, and open decisions as concise bullet points.",
+      "tools": []
+    },
+    {
+      "id": "project_briefing_coordinator.exec_writer",
+      "label": "Sue · Exec Writer",
+      "role": "specialist",
+      "status": "active",
+      "model": "gemini-3.5-flash-lite",
+      "parent": "project_briefing_coordinator",
+      "description": "Turns the notes and extracted risks into a crisp 3-sentence status update with next steps.",
+      "tools": []
     }
   ],
   "edges": [
     {
+      "from": "human_manager",
+      "to": "agent_builder",
+      "label": "approves blueprints"
+    },
+    {
       "from": "agent_builder",
       "to": "portfolio_manager",
-      "relationship": "scaffolds"
+      "label": "scaffolds"
     },
     {
       "from": "portfolio_manager",
       "to": "portfolio_manager.sarah",
-      "relationship": "pipeline start"
+      "label": "pipeline start"
     },
     {
       "from": "portfolio_manager.sarah",
       "to": "portfolio_manager.joe",
-      "relationship": "next stage"
+      "label": "next stage"
     },
     {
       "from": "portfolio_manager.joe",
       "to": "portfolio_manager.edward",
-      "relationship": "next stage"
+      "label": "next stage"
     },
     {
       "from": "agent_builder",
       "to": "project_briefing_coordinator",
-      "relationship": "scaffolds"
+      "label": "scaffolds"
     },
     {
       "from": "project_briefing_coordinator",
       "to": "project_briefing_coordinator.risk_extractor",
-      "relationship": "AgentTool"
+      "label": "AgentTool"
     },
     {
       "from": "project_briefing_coordinator",
       "to": "project_briefing_coordinator.exec_writer",
-      "relationship": "AgentTool"
+      "label": "AgentTool"
     }
   ]
 }
