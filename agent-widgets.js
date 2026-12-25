@@ -4,7 +4,6 @@
 (function () {
   "use strict";
 
-  const ROLE_ORDER = ["manager", "builder", "coordinator", "specialist"];
   const ROLE_LABELS = {
     manager: "Manager",
     builder: "Builder",
@@ -75,7 +74,7 @@
   }
 
   /* ------------------------------- Org Chart ------------------------------- */
-  function createOrgNodeCard(node) {
+  function createOrgNodeCard(node, stepNumber) {
     const roleKey = (node.role || "specialist").toLowerCase();
     const statusKey = (node.status || "active").toLowerCase();
 
@@ -84,7 +83,12 @@
     card.setAttribute("tabindex", "0");
 
     const header = el("div", "org-node-header");
-    header.appendChild(el("span", "role-badge", ROLE_LABELS[roleKey] || roleKey));
+    const leftBadges = el("div", "org-node-header-left");
+    if (typeof stepNumber === "number") {
+      leftBadges.appendChild(el("span", "step-badge", "Step " + stepNumber));
+    }
+    leftBadges.appendChild(el("span", "role-badge", ROLE_LABELS[roleKey] || roleKey));
+    header.appendChild(leftBadges);
 
     const statusWrap = el("span", "status-wrap");
     statusWrap.appendChild(el("span", "status-dot status-" + statusKey));
@@ -120,7 +124,17 @@
     return card;
   }
 
-  function drawEdges(stage, svg, edges, activeNodeId) {
+  function createFlowConnector(label) {
+    const wrap = el("div", "org-flow-connector");
+    wrap.appendChild(el("span", "org-flow-line"));
+    if (label) {
+      wrap.appendChild(el("span", "org-flow-label", label));
+    }
+    wrap.appendChild(el("span", "org-flow-arrow", "▾"));
+    return wrap;
+  }
+
+  function drawTopTreeEdges(stage, svg, edges, activeNodeId) {
     const svgNS = "http://www.w3.org/2000/svg";
     const stageRect = stage.getBoundingClientRect();
     if (stageRect.width === 0 || stageRect.height === 0) return;
@@ -165,32 +179,15 @@
       const fromRect = fromEl.getBoundingClientRect();
       const toRect = toEl.getBoundingClientRect();
 
-      const sameRow = Math.abs(fromRect.top - toRect.top) < 20;
-      let x1, y1, x2, y2, pathD, labelX, labelY;
+      const x1 = fromRect.left + fromRect.width / 2 - stageRect.left;
+      const y1 = fromRect.bottom - stageRect.top;
+      const x2 = toRect.left + toRect.width / 2 - stageRect.left;
+      const y2 = toRect.top - stageRect.top - 2;
+      const midY = y1 + (y2 - y1) * 0.52;
 
-      if (sameRow) {
-        // Horizontal connector for sequential specialist stages on the same row
-        const leftToRight = fromRect.left <= toRect.left;
-        x1 = (leftToRight ? fromRect.right : fromRect.left) - stageRect.left;
-        y1 = fromRect.top + fromRect.height / 2 - stageRect.top;
-        x2 = (leftToRight ? toRect.left : toRect.right) - stageRect.left;
-        y2 = toRect.top + toRect.height / 2 - stageRect.top;
-        pathD = "M " + x1 + " " + y1 + " L " + x2 + " " + y2;
-        labelX = (x1 + x2) / 2;
-        labelY = y1 - 8;
-      } else {
-        // Vertical cubic Bezier connector between tiers
-        x1 = fromRect.left + fromRect.width / 2 - stageRect.left;
-        y1 = fromRect.bottom - stageRect.top;
-        x2 = toRect.left + toRect.width / 2 - stageRect.left;
-        y2 = toRect.top - stageRect.top - 2;
-        const midY = y1 + (y2 - y1) * 0.5;
-        pathD =
-          "M " + x1 + " " + y1 +
-          " C " + x1 + " " + midY + ", " + x2 + " " + midY + ", " + x2 + " " + y2;
-        labelX = (x1 + x2) / 2;
-        labelY = midY - 4;
-      }
+      const pathD =
+        "M " + x1 + " " + y1 +
+        " C " + x1 + " " + midY + ", " + x2 + " " + midY + ", " + x2 + " " + y2;
 
       const isHighlighted =
         activeNodeId && (edge.from === activeNodeId || edge.to === activeNodeId);
@@ -199,7 +196,7 @@
       path.setAttribute("d", pathD);
       path.setAttribute("fill", "none");
       path.setAttribute("stroke", isHighlighted ? "#1a1a1a" : "#b5b5b5");
-      path.setAttribute("stroke-width", isHighlighted ? "2.2" : "1.5");
+      path.setAttribute("stroke-width", isHighlighted ? "2.2" : "1.6");
       path.setAttribute(
         "marker-end",
         isHighlighted ? "url(#org-arrow-active)" : "url(#org-arrow)"
@@ -208,8 +205,8 @@
 
       if (edge.label) {
         const text = document.createElementNS(svgNS, "text");
-        text.setAttribute("x", String(labelX));
-        text.setAttribute("y", String(labelY));
+        text.setAttribute("x", String((x1 + x2) / 2));
+        text.setAttribute("y", String(midY - 5));
         text.setAttribute("text-anchor", "middle");
         text.setAttribute("class", isHighlighted ? "org-edge-label active" : "org-edge-label");
         text.textContent = edge.label;
@@ -228,35 +225,126 @@
       return;
     }
 
+    const managers = nodes.filter(function (n) {
+      return (n.role || "").toLowerCase() === "manager";
+    });
+    const builders = nodes.filter(function (n) {
+      return (n.role || "").toLowerCase() === "builder";
+    });
+    const coordinators = nodes.filter(function (n) {
+      return (n.role || "").toLowerCase() === "coordinator";
+    });
+    const specialists = nodes.filter(function (n) {
+      return (n.role || "").toLowerCase() === "specialist";
+    });
+
+    // Group specialists under their parent coordinator (falling back to edge lookup if parent omitted)
+    const specialistsByCoord = new Map();
+    coordinators.forEach(function (c) {
+      specialistsByCoord.set(c.id, []);
+    });
+
+    const orphanSpecialists = [];
+    specialists.forEach(function (spec) {
+      let parentId = spec.parent;
+      if (!parentId) {
+        const match = edges.find(function (e) {
+          return e.to === spec.id && specialistsByCoord.has(e.from);
+        });
+        if (match) parentId = match.from;
+      }
+      if (parentId && specialistsByCoord.has(parentId)) {
+        specialistsByCoord.get(parentId).push(spec);
+      } else {
+        orphanSpecialists.push(spec);
+      }
+    });
+
     const stage = el("div", "org-chart-stage");
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "org-edges-svg");
     svg.setAttribute("aria-hidden", "true");
     stage.appendChild(svg);
 
-    const tiersWrap = el("div", "org-tiers");
-    const buckets = new Map();
-    ROLE_ORDER.forEach(function (r) {
-      buckets.set(r, []);
-    });
+    const layoutWrap = el("div", "org-layout");
 
-    nodes.forEach(function (node) {
-      const role = (node.role || "specialist").toLowerCase();
-      if (!buckets.has(role)) buckets.set(role, []);
-      buckets.get(role).push(node);
-    });
-
-    buckets.forEach(function (tierNodes, role) {
-      if (tierNodes.length === 0) return;
-      const tierRow = el("div", "org-tier org-tier-" + role);
-      tierNodes.forEach(function (node) {
-        tierRow.appendChild(createOrgNodeCard(node));
+    // Tier 1: Manager
+    if (managers.length > 0) {
+      const mgrTier = el("div", "org-top-tier");
+      managers.forEach(function (m) {
+        mgrTier.appendChild(createOrgNodeCard(m));
       });
-      tiersWrap.appendChild(tierRow);
-    });
+      layoutWrap.appendChild(mgrTier);
+    }
 
-    stage.appendChild(tiersWrap);
+    // Tier 2: Builder
+    if (builders.length > 0) {
+      const bldTier = el("div", "org-top-tier");
+      builders.forEach(function (b) {
+        bldTier.appendChild(createOrgNodeCard(b));
+      });
+      layoutWrap.appendChild(bldTier);
+    }
+
+    // Tier 3+: Dedicated Team Pods (each Coordinator + its Specialists cleanly grouped)
+    if (coordinators.length > 0) {
+      const teamsGrid = el("div", "org-teams-grid");
+
+      coordinators.forEach(function (coord) {
+        const pod = el("div", "org-team-pod");
+        pod.appendChild(createOrgNodeCard(coord));
+
+        const members = specialistsByCoord.get(coord.id) || [];
+        if (members.length > 0) {
+          const isSequential = (coord.pattern || "").toLowerCase() === "sequential";
+          if (isSequential) {
+            const seqWrap = el("div", "org-team-specialists pattern-sequential");
+            members.forEach(function (member, idx) {
+              seqWrap.appendChild(
+                createFlowConnector(idx === 0 ? "pipeline start" : "next stage")
+              );
+              seqWrap.appendChild(createOrgNodeCard(member, idx + 1));
+            });
+            pod.appendChild(seqWrap);
+          } else {
+            pod.appendChild(createFlowConnector("AgentTool delegation"));
+            const railWrap = el("div", "org-team-specialists pattern-agent-tool");
+            members.forEach(function (member) {
+              const branchItem = el("div", "org-branch-item");
+              branchItem.appendChild(createOrgNodeCard(member));
+              railWrap.appendChild(branchItem);
+            });
+            pod.appendChild(railWrap);
+          }
+        }
+
+        teamsGrid.appendChild(pod);
+      });
+
+      layoutWrap.appendChild(teamsGrid);
+    }
+
+    if (orphanSpecialists.length > 0) {
+      const orphanTier = el("div", "org-top-tier");
+      orphanSpecialists.forEach(function (s) {
+        orphanTier.appendChild(createOrgNodeCard(s));
+      });
+      layoutWrap.appendChild(orphanTier);
+    }
+
+    stage.appendChild(layoutWrap);
     container.appendChild(stage);
+
+    // Only draw SVG tree connectors for top-level edges (Manager -> Builder -> Coordinators);
+    // intra-team connectors are rendered cleanly inside each Team Pod without ever crossing cards.
+    const topNodeIds = new Set(
+      managers.concat(builders, coordinators).map(function (n) {
+        return n.id;
+      })
+    );
+    const topEdges = edges.filter(function (e) {
+      return topNodeIds.has(e.from) && topNodeIds.has(e.to);
+    });
 
     // Footer metadata line
     const summary = data.summary || {};
@@ -281,11 +369,10 @@
       container.appendChild(el("p", "org-chart-footer", parts.join(" · ")));
     }
 
-    // Hover/focus highlighting + responsive edge redraw
     let activeNodeId = null;
     const scheduleDraw = function () {
       window.requestAnimationFrame(function () {
-        drawEdges(stage, svg, edges, activeNodeId);
+        drawTopTreeEdges(stage, svg, topEdges, activeNodeId);
       });
     };
 
