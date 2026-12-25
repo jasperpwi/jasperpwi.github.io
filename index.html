@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="style.css">
 <script src="theme.js" defer></script>
+<script src="agent-widgets.js" defer></script>
 <title>Home - Jasper Pwi</title>
 </head>
 <body class="page-fade home">
@@ -21,6 +22,12 @@
 <header class="hero">
   <h1>Jasper Pwi</h1>
 </header>
+
+<section class="content agent-pulse-section" aria-label="Daily Agent Pulse">
+  <div id="daily-agent-pulse" class="agent-pulse-card" aria-live="polite">
+    <p class="agent-widget-loading">Loading daily agent pulse…</p>
+  </div>
+</section>
 
 <section class="content">
 <h2>Summary</h2>
@@ -44,6 +51,16 @@
 <li>Commendations from Institute Commander, Unit Commander, and Unit Sergeant Major for leadership impact.</li>
 <li>Commissioned officer who led operational continuity for >1,000 personnel during national-level COVID response.</li>
 </ul>
+</section>
+
+<section class="content org-chart-section" aria-labelledby="org-chart-heading">
+  <div class="org-chart-header">
+    <h2 id="org-chart-heading">Agent Factory Org Chart</h2>
+    <p class="org-chart-subtitle">Live architecture generated directly from <code>agent-factory</code> specs.</p>
+  </div>
+  <div id="agent-org-chart" class="org-chart-container" aria-live="polite">
+    <p class="agent-widget-loading">Loading agent org chart…</p>
+  </div>
 </section>
 
 <section class="content">
