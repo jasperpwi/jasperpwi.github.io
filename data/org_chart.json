@@ -1,0 +1,83 @@
+{
+  "generated_at": "2026-12-25T08:04:21+00:00",
+  "source": "agent-factory",
+  "summary": {
+    "total_nodes": 5,
+    "coordinators": 1,
+    "specialists": 2
+  },
+  "nodes": [
+    {
+      "id": "human_manager",
+      "label": "Jasper Pwi",
+      "role": "manager",
+      "status": "active",
+      "model": "human-in-the-loop",
+      "description": "Sets strategy, approves agent blueprints, and reviews pull requests.",
+      "tools": []
+    },
+    {
+      "id": "agent_builder",
+      "label": "Agent Builder",
+      "role": "builder",
+      "status": "active",
+      "model": "gemini-3.5-flash-lite",
+      "description": "Spec-first meta-agent that designs, validates, and scaffolds runnable google-adk agents.",
+      "tools": [
+        "build_agent_from_spec"
+      ]
+    },
+    {
+      "id": "project_briefing_coordinator",
+      "label": "Project Briefing Coordinator",
+      "role": "coordinator",
+      "status": "active",
+      "model": "gemini-3.5-flash-lite",
+      "pattern": "agent_tool",
+      "description": "Turns rough project notes into an executive update.",
+      "tools": []
+    },
+    {
+      "id": "project_briefing_coordinator.risk_extractor",
+      "label": "Risk Extractor",
+      "role": "specialist",
+      "status": "active",
+      "model": "gemini-3.5-flash-lite",
+      "parent": "project_briefing_coordinator",
+      "description": "Identifies key blockers, dependencies, and open decisions as concise bullet points.",
+      "tools": []
+    },
+    {
+      "id": "project_briefing_coordinator.exec_writer",
+      "label": "Exec Writer",
+      "role": "specialist",
+      "status": "active",
+      "model": "gemini-3.5-flash-lite",
+      "parent": "project_briefing_coordinator",
+      "description": "Turns the notes and extracted risks into a crisp 3-sentence status update with next steps.",
+      "tools": []
+    }
+  ],
+  "edges": [
+    {
+      "from": "human_manager",
+      "to": "agent_builder",
+      "label": "approves blueprints"
+    },
+    {
+      "from": "agent_builder",
+      "to": "project_briefing_coordinator",
+      "label": "scaffolds"
+    },
+    {
+      "from": "project_briefing_coordinator",
+      "to": "project_briefing_coordinator.risk_extractor",
+      "label": "AgentTool"
+    },
+    {
+      "from": "project_briefing_coordinator",
+      "to": "project_briefing_coordinator.exec_writer",
+      "label": "AgentTool"
+    }
+  ]
+}
